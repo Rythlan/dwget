@@ -9,7 +9,7 @@ makedepends=('go')
 options=('!debug')
 
 source=("dwget-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('bd35e9da70c4a67de058d9c0e7de23bdd2dea9fcb2a61bde110e6b4b5294af5b')
+sha256sums=('6412779848c617efa9fd3d71728d8088fb1ac2d9ebbe065f2b2c789b2153ecb3')
 
 build() {
 	cd "$srcdir/dwget-$pkgver"
