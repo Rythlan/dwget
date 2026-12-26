@@ -62,7 +62,7 @@ func main() {
 		<-sigCh
 		cancel()
 		<-sigCh
-		fmt.Fprintln(os.Stderr, "\ndget: force quit")
+		fmt.Fprintln(os.Stderr, "\ndwget: force quit")
 		os.Exit(137)
 	}()
 
