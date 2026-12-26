@@ -21,6 +21,7 @@ type Config struct {
 	OutDir        string        // save into this dir ("" = cwd)
 	Resume        bool          // pick up where we left off
 	Fresh         bool          // throw away old progress
+	StrictResume  bool          // resume only if the redirect target is unchanged
 	Force         bool          // overwrite existing file
 	SHA256        string        // expected checksum ("" = skip)
 	Limit         int64         // bytes/s cap (0 = unlimited)

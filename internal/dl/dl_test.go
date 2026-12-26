@@ -534,6 +534,130 @@ func TestResumeNoValidators(t *testing.T) {
 	}
 }
 
+func TestResumeRotatingSignedURL(t *testing.T) {
+	noProxyEnv(t)
+	data := testData(10 << 20)
+	srv := contentServer(t, data, `"etag-signed"`)
+	defer srv.Close()
+
+	t.Chdir(t.TempDir())
+
+	size := int64(len(data))
+	chunk := planChunk(size, testConfig())
+	segs := planSegments(size, chunk)
+	if len(segs) < 2 {
+		t.Fatalf("expected multiple segments, got %d", len(segs))
+	}
+
+	// first segment complete, second half done, and the signed cdn url
+	// has been re-signed since.
+	half := (segs[1].End - segs[1].Start + 1) / 2
+	partPath := "model.gguf.part"
+	f, err := os.Create(partPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(size); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt(data[:segs[0].End+1], segs[0].Start); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt(data[segs[1].Start:segs[1].Start+half], segs[1].Start); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+
+	st := fileState{
+		Version:  stateVersion,
+		URL:      srv.URL + "/model.gguf",
+		FinalURL: srv.URL + "/dl/1.bin?sig=old",
+		ETag:     `"etag-signed"`,
+		Size:     size,
+		Chunk:    chunk,
+	}
+	for i, s := range segs {
+		sj := segJSON{Start: s.Start, End: s.End}
+		switch i {
+		case 0:
+			sj.Done = true
+			sj.Written = s.End - s.Start + 1
+		case 1:
+			sj.Written = half
+		}
+		st.Segs = append(st.Segs, sj)
+	}
+	b, err := json.Marshal(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(partPath+".json", b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := testConfig()
+	cfg.Output = "model.gguf"
+	runDownload(t, cfg, srv.URL+"/model.gguf")
+
+	got, err := os.ReadFile("model.gguf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, data) {
+		t.Fatal("resumed download content mismatch")
+	}
+}
+
+func TestStrictResumeRejectsRotatedURL(t *testing.T) {
+	noProxyEnv(t)
+	data := testData(2 << 20)
+	srv := contentServer(t, data, `"etag-signed"`)
+	defer srv.Close()
+
+	t.Chdir(t.TempDir())
+	size := int64(len(data))
+	url := srv.URL + "/model.gguf"
+
+	// state claims everything is done, but the bytes are garbage and the
+	// signed url has been re-signed. strict mode must not trust it.
+	partPath := "model.gguf.part"
+	f, err := os.Create(partPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Truncate(size)
+	f.Write(bytes.Repeat([]byte{0xFF}, int(size)))
+	f.Close()
+
+	chunk := planChunk(size, testConfig())
+	st := fileState{
+		Version:  stateVersion,
+		URL:      url,
+		FinalURL: srv.URL + "/dl/1.bin?sig=old",
+		ETag:     `"etag-signed"`,
+		Size:     size,
+		Chunk:    chunk,
+	}
+	for _, s := range planSegments(size, chunk) {
+		st.Segs = append(st.Segs, segJSON{Start: s.Start, End: s.End, Written: s.End - s.Start + 1, Done: true})
+	}
+	b, _ := json.Marshal(st)
+	os.WriteFile(partPath+".json", b, 0o644)
+
+	cfg := testConfig()
+	cfg.Output = "model.gguf"
+	cfg.StrictResume = true
+	runDownload(t, cfg, url)
+
+	got, err := os.ReadFile("model.gguf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, data) {
+		t.Fatal("strict mode trusted a rotated signed url")
+	}
+}
+
 func TestAcceptRangesLies(t *testing.T) {
 	noProxyEnv(t)
 	data := testData(1 << 20)

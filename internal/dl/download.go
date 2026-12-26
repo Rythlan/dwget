@@ -311,11 +311,12 @@ func finalizeEmpty(cfg *Config, name, partPath string) error {
 
 // can we trust the saved progress? url, validators and size must all
 // match. no validator anywhere = no proof, start over.
-func stateMatches(st *fileState, pr *probeResult, rawURL, partPath string) bool {
+func stateMatches(st *fileState, pr *probeResult, rawURL, partPath string, strict bool) bool {
 	if st.URL != "" && st.URL != rawURL {
 		return false
 	}
-	if st.FinalURL != "" && pr.finalURL != "" && st.FinalURL != pr.finalURL {
+	// signed cdn links re-sign every request; only strict mode pins them.
+	if strict && st.FinalURL != "" && pr.finalURL != "" && st.FinalURL != pr.finalURL {
 		return false
 	}
 	if st.Size != pr.size {
@@ -347,7 +348,7 @@ func downloadSegmented(ctx context.Context, cfg *Config, client *http.Client, ra
 	)
 
 	if cfg.Resume && !cfg.Fresh {
-		if st := loadState(statePath); st != nil && st.Version == stateVersion && stateMatches(st, pr, rawURL, partPath) {
+		if st := loadState(statePath); st != nil && st.Version == stateVersion && stateMatches(st, pr, rawURL, partPath, cfg.StrictResume) {
 			if s, err := restoreSegments(st.Segs, pr.size); err == nil {
 				meta = *st
 				segs = s

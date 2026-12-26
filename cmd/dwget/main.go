@@ -32,6 +32,7 @@ flags:
   -o, --output NAME         output file name (default: derived from the URL)
   -c, --continue            resume partial downloads (default; -c=false disables)
       --fresh               ignore previous progress and start over
+      --strict-resume       resume only if the redirect target is unchanged
       --force               overwrite an existing output file
       --auto                ramp connections up while the server keeps up
       --probe               check a url without downloading: size, ranges, name
@@ -97,6 +98,7 @@ func parseArgs() (*dl.Config, []string, int) {
 	fs.BoolVar(&cfg.Resume, "c", true, "resume partial downloads")
 	fs.BoolVar(&cfg.Resume, "continue", true, "alias of -c")
 	fs.BoolVar(&cfg.Fresh, "fresh", false, "discard previous progress")
+	fs.BoolVar(&cfg.StrictResume, "strict-resume", false, "resume only if the redirect target is unchanged")
 	fs.BoolVar(&cfg.Force, "force", false, "overwrite existing output file")
 	fs.BoolVar(&cfg.Auto, "auto", false, "ramp connections up while the server keeps up")
 	fs.BoolVar(&cfg.Probe, "probe", false, "report url/size/ranges and exit, download nothing")
