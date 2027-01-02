@@ -137,9 +137,9 @@ func Probe(ctx context.Context, cfg *Config, rawURL string) error {
 		fmt.Printf("%-11s%s\n", "size:", "unknown")
 	}
 	if pr.ranges {
-		fmt.Println("ranges:     yes (parallel + resume)")
+		fmt.Printf("%-11s%s\n", "ranges:", "yes (parallel + resume)")
 	} else {
-		fmt.Println("ranges:     no (single stream, no resume)")
+		fmt.Printf("%-11s%s\n", "ranges:", "no (single stream, no resume)")
 	}
 	if pr.etag != "" {
 		fmt.Printf("%-11s%s\n", "etag:", pr.etag)
@@ -148,7 +148,7 @@ func Probe(ctx context.Context, cfg *Config, rawURL string) error {
 		fmt.Printf("%-11s%s\n", "modified:", pr.lastMod)
 	}
 	if pr.etag == "" && pr.lastMod == "" {
-		fmt.Println("validators: none (resume would start over)")
+		fmt.Printf("%-11s%s\n", "validators:", "none (resume would start over)")
 	}
 	return nil
 }

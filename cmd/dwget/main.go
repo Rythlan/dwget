@@ -44,7 +44,7 @@ flags:
       --insecure            skip TLS certificate verification (not recommended)
       --no-color            disable colored output
   -q, --quiet               minimal output
-      --version             show version
+  -V, --version             show version
 `
 
 func main() {
